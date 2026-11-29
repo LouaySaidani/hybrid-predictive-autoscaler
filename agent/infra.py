@@ -120,23 +120,28 @@ def up(cfg: dict) -> None:
 
 
 def import_grafana_dashboard(url: str = "http://localhost:3000", retries: int = 12) -> bool:
-    """Importe le tableau de bord du projet (deploy/monitoring/grafana-dashboard.json, uid « projet8 »).
+    """Importe les tableaux de bord du projet : deploy/monitoring/grafana-dashboard*.json (uid « projet8 »,
+    suivi en direct, et « projet8-bras », comparaison des trois bras sur des exécutions passées).
 
     Grafana est déployé avec le compte admin par défaut : poste local uniquement."""
     import requests
 
-    dash = json.loads((DEPLOY / "monitoring" / "grafana-dashboard.json").read_text(encoding="utf-8"))
+    files = sorted((DEPLOY / "monitoring").glob("grafana-dashboard*.json"))
+    pending = {f: json.loads(f.read_text(encoding="utf-8")) for f in files}
     for _ in range(retries):
-        try:
-            r = requests.post(f"{url}/api/dashboards/db", auth=("admin", "admin"),
-                              json={"dashboard": dash, "overwrite": True}, timeout=10)
-            if r.ok:
-                print(f"  tableau de bord Grafana : {url}/d/projet8")
-                return True
-        except requests.RequestException:
-            pass
+        for f, dash in list(pending.items()):
+            try:
+                r = requests.post(f"{url}/api/dashboards/db", auth=("admin", "admin"),
+                                  json={"dashboard": dash, "overwrite": True}, timeout=10)
+                if r.ok:
+                    print(f"  tableau de bord Grafana : {url}/d/{dash['uid']}")
+                    del pending[f]
+            except requests.RequestException:
+                pass
+        if not pending:
+            return True
         time.sleep(10)
-    log.warning("import du tableau de bord Grafana impossible (importer deploy/monitoring/grafana-dashboard.json)")
+    log.warning("import Grafana impossible : %s", ", ".join(f.name for f in pending))
     return False
 
 

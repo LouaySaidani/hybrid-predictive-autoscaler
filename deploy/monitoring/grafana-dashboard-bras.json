@@ -1,0 +1,363 @@
+{
+ "uid": "projet8-bras",
+ "title": "Projet 8 — Les trois bras sur la même charge (cluster réel, S3)",
+ "tags": [
+  "projet8"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "time": {
+  "from": "now-30m",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "type": "timeseries",
+   "title": "Charge envoyée par k6 (identique pour les trois bras : scénario S3, graine 3)",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 5
+   },
+   "targets": [
+    {
+     "expr": "sum(rate(loadgen_requests_total[30s]))",
+     "legendFormat": "req/s",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#14213D"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 10
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": false
+    }
+   },
+   "id": 1
+  },
+  {
+   "type": "timeseries",
+   "title": "HPA classique — latence vue client (SLO : p95 ≤ 300 ms, p99 ≤ 600 ms)",
+   "gridPos": {
+    "x": 0,
+    "y": 5,
+    "w": 12,
+    "h": 7
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(loadgen_request_latency_seconds_bucket[1m]))) * 1000",
+     "legendFormat": "p95",
+     "refId": "A"
+    },
+    {
+     "expr": "histogram_quantile(0.99, sum by (le) (rate(loadgen_request_latency_seconds_bucket[1m]))) * 1000",
+     "legendFormat": "p99",
+     "refId": "B"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms",
+     "min": 0,
+     "max": 6000,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 300
+       },
+       {
+        "color": "red",
+        "value": 600
+       }
+      ]
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "thresholdsStyle": {
+       "mode": "dashed"
+      },
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    }
+   },
+   "id": 2
+  },
+  {
+   "type": "timeseries",
+   "title": "HPA classique — réplicas prêts",
+   "gridPos": {
+    "x": 12,
+    "y": 5,
+    "w": 12,
+    "h": 7
+   },
+   "targets": [
+    {
+     "expr": "kube_deployment_status_replicas_ready{namespace=\"boutique\",deployment=~\"frontend|productcatalogservice|currencyservice\"}",
+     "legendFormat": "{{deployment}}",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "min": 0,
+     "max": 8,
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 6,
+      "lineInterpolation": "stepAfter",
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    }
+   },
+   "id": 3
+  },
+  {
+   "type": "timeseries",
+   "title": "IA seule — latence vue client (SLO : p95 ≤ 300 ms, p99 ≤ 600 ms)",
+   "gridPos": {
+    "x": 0,
+    "y": 12,
+    "w": 12,
+    "h": 7
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(loadgen_request_latency_seconds_bucket[1m]))) * 1000",
+     "legendFormat": "p95",
+     "refId": "A"
+    },
+    {
+     "expr": "histogram_quantile(0.99, sum by (le) (rate(loadgen_request_latency_seconds_bucket[1m]))) * 1000",
+     "legendFormat": "p99",
+     "refId": "B"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms",
+     "min": 0,
+     "max": 6000,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 300
+       },
+       {
+        "color": "red",
+        "value": 600
+       }
+      ]
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "thresholdsStyle": {
+       "mode": "dashed"
+      },
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    }
+   },
+   "timeShift": "12825s",
+   "hideTimeOverride": true,
+   "id": 4
+  },
+  {
+   "type": "timeseries",
+   "title": "IA seule — réplicas prêts",
+   "gridPos": {
+    "x": 12,
+    "y": 12,
+    "w": 12,
+    "h": 7
+   },
+   "targets": [
+    {
+     "expr": "kube_deployment_status_replicas_ready{namespace=\"boutique\",deployment=~\"frontend|productcatalogservice|currencyservice\"}",
+     "legendFormat": "{{deployment}}",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "min": 0,
+     "max": 8,
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 6,
+      "lineInterpolation": "stepAfter",
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    }
+   },
+   "timeShift": "12825s",
+   "hideTimeOverride": true,
+   "id": 5
+  },
+  {
+   "type": "timeseries",
+   "title": "Hybride — latence vue client (SLO : p95 ≤ 300 ms, p99 ≤ 600 ms)",
+   "gridPos": {
+    "x": 0,
+    "y": 19,
+    "w": 12,
+    "h": 7
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(loadgen_request_latency_seconds_bucket[1m]))) * 1000",
+     "legendFormat": "p95",
+     "refId": "A"
+    },
+    {
+     "expr": "histogram_quantile(0.99, sum by (le) (rate(loadgen_request_latency_seconds_bucket[1m]))) * 1000",
+     "legendFormat": "p99",
+     "refId": "B"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms",
+     "min": 0,
+     "max": 6000,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 300
+       },
+       {
+        "color": "red",
+        "value": 600
+       }
+      ]
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "thresholdsStyle": {
+       "mode": "dashed"
+      },
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    }
+   },
+   "timeShift": "11168s",
+   "hideTimeOverride": true,
+   "id": 6
+  },
+  {
+   "type": "timeseries",
+   "title": "Hybride — réplicas prêts",
+   "gridPos": {
+    "x": 12,
+    "y": 19,
+    "w": 12,
+    "h": 7
+   },
+   "targets": [
+    {
+     "expr": "kube_deployment_status_replicas_ready{namespace=\"boutique\",deployment=~\"frontend|productcatalogservice|currencyservice\"}",
+     "legendFormat": "{{deployment}}",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "min": 0,
+     "max": 8,
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 6,
+      "lineInterpolation": "stepAfter",
+      "spanNulls": true
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    }
+   },
+   "timeShift": "11168s",
+   "hideTimeOverride": true,
+   "id": 7
+  }
+ ]
+}

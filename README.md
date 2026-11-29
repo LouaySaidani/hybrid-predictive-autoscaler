@@ -101,12 +101,13 @@ flowchart LR
 | `ia` | proposition du MPC appliquée telle quelle | valeur de la prédiction seule |
 | `hybride` | MPC + garde-fou (plancher HPA) | la contribution du projet |
 
-![Réponse à la charge des trois bras dans le simulateur](docs/images/demo-reponse-S3.png)
+![Grafana : les trois bras sur la même charge en rafales, sur le cluster réel](docs/images/grafana-trois-bras-S3.png)
 
-<sub>Les trois bras sur la même charge en rafales S3 (simulateur, `python -m agent demo`). Le HPA
-(gris) ne réagit qu'après le début de chaque rafale, et le p95 dépasse le SLO. L'IA seule (orange)
-anticipe, mais oscille et redescend trop vite. L'hybride (bleu) anticipe et ne descend jamais sous
-le plancher. Pendant la panne injectée du prévisionniste (min 21-24), il tient sur le plancher HPA.</sub>
+<sub>**Capture réelle** du tableau de bord Grafana `projet8-bras` (`deploy/monitoring/grafana-dashboard-bras.json`) :
+les trois exécutions S3 de graine 3 de la campagne, recalées sur la même charge grâce au décalage
+temporel par panneau de Grafana. Le HPA garde peu de réplicas et laisse passer la grande rafale
+(p99 à 4,5 s vers 01:05). L'IA seule suit chaque rafale et oscille. L'hybride reste à 8 réplicas
+presque toute l'exécution, sans pour autant éviter les pics de p99.</sub>
 
 ### 1.3 Les modules
 
@@ -349,6 +350,12 @@ HYSTERESIS (jaune) domine. Le tableau de bord est importé automatiquement par
 </tr>
 </table>
 
+![Prometheus : les quatre cibles de collecte du banc](docs/images/prometheus-cibles.png)
+
+<sub>**Capture réelle** de Prometheus pendant une exécution : les quatre cibles collectées sont « UP ».
+`agent-host` porte les métriques de l'agent (`:8000`), `loadgen` la latence vue client mesurée par k6
+(`:9646`), `kube-state-metrics` les réplicas des déploiements, et `kubernetes-cadvisor` le CPU des pods.</sub>
+
 Points importants :
 
 * **service mesh Linkerd (obligatoire pour des résultats valides)**. Un Service Kubernetes
@@ -410,20 +417,6 @@ brute est de 0,89 / 0,91 / 0,90, et la couverture calibrée de **0,95 / 0,965 / 
 | S2 | 0 / 6 / 0 | +9,8 % |
 | S3 | 7 / 10 / 4 (**−57 %**) | **+3,9 %** |
 
-
-<table>
-<tr>
-<td width="50%"><img src="docs/images/sim-frontiere.png" alt="Frontière coût/SLO"/></td>
-<td width="50%"><img src="docs/images/sim-calibration.png" alt="Calibration conforme"/></td>
-</tr>
-<tr>
-<td><sub>Frontière coût/SLO selon le quantile α du MPC. Sur S3, la calibration conforme (bleu) domine
-la version non calibrée (orange) : moins de violations pour le même coût.</sub></td>
-<td><sub>Couverture des quantiles prédits, brute et calibrée (CQR) : la calibration ramène la
-couverture au niveau visé.</sub></td>
-</tr>
-</table>
-
 Les critères du livrable, vérifiés automatiquement par `eval/report.py` :
 
 * **Invariant ENF-04** (r_final ≥ r_HPA) : **0 violation** sur l'ensemble des décisions
@@ -460,13 +453,18 @@ sur les graines.
 | S3 | Hybride | 10 [5 ; 11] | 11,08 | 151 | 7,1 |
 
 
-![Ablation sur le cluster](docs/images/cluster-ablation.png)
+![Prometheus : la nuit de campagne entière](docs/images/prometheus-campagne-nuit.png)
 
-![Réponse des trois bras aux rafales sur le cluster réel](docs/images/cluster-reponse-S3.png)
+<sub>**Capture réelle** de Prometheus (heures UTC) : la nuit de campagne, du 28/11 13:45 au 29/11 00:45
+UTC. En haut, la charge émise par k6 ; en bas, le total des réplicas prêts des 6 services pilotés. On
+distingue les exécutions de 26 min qui se suivent : rampes diurnes S1 et rafales S3.</sub>
 
-<sub>Mesures réelles, S3 graine 1. On voit le HPA (gris) monter tard, l'IA seule (orange) osciller,
-et l'hybride (bleu) rester bloqué à 8 réplicas entre les rafales : c'est l'effet de la fenêtre de
-stabilisation expliqué ci-dessous.</sub>
+![Prometheus : décision de l'agent et plancher HPA pendant les rafales](docs/images/prometheus-decision-plancher.png)
+
+<sub>**Capture réelle** de Prometheus (heures UTC), exécution S3 hybride de graine 3. En haut, la
+charge ; en bas, `agent_replicas_final` (vert) et `agent_replicas_floor` (bleu-vert) pour le frontend.
+La décision reste à 8 réplicas pendant que le plancher HPA redescend à 2 ou 3 entre les rafales :
+c'est l'effet de la fenêtre de stabilisation expliqué ci-dessous.</sub>
 
 * **Critère 1** (S3) : **non atteint**. L'hybride viole plus souvent que le HPA (10 fenêtres contre 4)
   et coûte 60 % de réplicas-heures en plus.
@@ -531,6 +529,6 @@ loadgen/      profils S1–S6, scénario k6, téléchargement de traces
 deploy/       kind, Prometheus, kube-state-metrics, Grafana (+ tableau de bord), RBAC, pod agent
 configs/      base.yaml (tous les paramètres), quick, campaign_sim, k8s, campaign_k8s
 tests/        unitaires, propriétés (hypothesis), contrat, intégration, pannes
-docs/         correspondance livrable ↔ code, schémas JSON, DEMO.md, images/ (captures, figures)
+docs/         correspondance livrable ↔ code, schémas JSON, DEMO.md, images/ (captures réelles Grafana, Prometheus, Online Boutique)
 Makefile, Dockerfile, .github/workflows/ci.yml
 ```
