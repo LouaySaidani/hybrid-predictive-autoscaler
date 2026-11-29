@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: boutique          # application pilotée (Online Boutique)
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring        # Prometheus, kube-state-metrics, Grafana
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: autoscaler        # agent hybride (M2 à M7)

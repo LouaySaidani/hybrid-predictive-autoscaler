@@ -1,0 +1,10 @@
+# Même plan que campaign_k8s.yaml (S1 + S3, 3 bras, 3 graines, ≈ 9 h), AVEC le service mesh
+# Linkerd : chaque requête gRPC est répartie entre tous les réplicas prêts.
+#   python -m agent k8s-campaign -c configs/campaign_k8s_linkerd.yaml
+# Comparaison avant / après : runs/campagne-k8s (sans mesh) et runs/campagne-k8s-linkerd.
+# Modèle de capacité : models/capacity_k8s_mesh.yaml (python -m agent profile -c configs/k8s.yaml).
+extends: campaign_k8s.yaml
+k8s:
+  mesh: linkerd
+campaign:
+  id: campagne-k8s-linkerd

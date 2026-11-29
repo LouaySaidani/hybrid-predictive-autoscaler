@@ -1,0 +1,13 @@
+# Ablation répétée avec le contrôleur RL (PPO) à la place du MPC.
+#   python -m agent train-rl            (une fois, ~6 min)
+#   python -m agent campaign -c configs/campaign_rl.yaml -j 6
+extends: base.yaml
+experiment:
+  id: campagne-rl
+controller:
+  type: rl
+campaign:
+  id: campagne-rl
+  order_seed: 7
+  plans:
+    - {label: ablation, scenarios: [S1, S2, S3], arms: [hpa, ia, hybride], seeds: [1, 2, 3]}

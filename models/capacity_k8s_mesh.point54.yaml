@@ -1,0 +1,28 @@
+source: mesure à 54 req/s avec Linkerd (CPU application + proxy), b repris du profilage
+  S6
+date: '2026-11-25'
+services:
+- name: frontend
+  a: 21.7824
+  b: 2.751
+  start_delay_s: 13.1
+- name: productcatalogservice
+  a: 6.5954
+  b: 8.85
+  start_delay_s: 13.2
+- name: currencyservice
+  a: 12.6236
+  b: 6.323
+  start_delay_s: 13.1
+- name: cartservice
+  a: 2.9615
+  b: 13.08
+  start_delay_s: 22.8
+- name: recommendationservice
+  a: 2.4522
+  b: 13.58
+  start_delay_s: 12.1
+- name: checkoutservice
+  a: 0.5654
+  b: 3.466
+  start_delay_s: 5.2

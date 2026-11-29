@@ -1,0 +1,34 @@
+# Agent hybride dans le cluster (pod « agent » du diagramme de déploiement).
+# Redémarrage automatique par sonde de vivacité ; reprise sans état.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: autoscaler-agent, namespace: autoscaler}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: autoscaler-agent}}
+  template:
+    metadata:
+      labels: {app: autoscaler-agent}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "8000"}
+    spec:
+      serviceAccountName: autoscaler-agent
+      containers:
+        - name: agent
+          image: projet8-agent:latest
+          imagePullPolicy: IfNotPresent
+          args: [serve, --config, configs/k8s.yaml, --arm, ARM_PLACEHOLDER, --in-cluster]
+          env:
+            - {name: PROMETHEUS_URL, value: "http://prometheus.monitoring.svc:9090"}
+          ports: [{containerPort: 8000, name: metrics}]
+          resources:
+            requests: {cpu: 250m, memory: 256Mi}
+            limits: {cpu: 500m, memory: 1Gi}      # ENF-02 : surcoût <= 0,5 vCPU et 1 Go
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8000}
+            initialDelaySeconds: 60
+            periodSeconds: 15
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false

@@ -1,0 +1,27 @@
+source: profilage S6 (cluster kind)
+date: '2026-11-23'
+services:
+- name: frontend
+  a: 8.2834
+  b: 2.751
+  start_delay_s: 13.1
+- name: productcatalogservice
+  a: 2.2274
+  b: 8.85
+  start_delay_s: 13.2
+- name: currencyservice
+  a: 4.837
+  b: 6.323
+  start_delay_s: 13.1
+- name: cartservice
+  a: 2.1427
+  b: 13.08
+  start_delay_s: 22.8
+- name: recommendationservice
+  a: 2.1626
+  b: 13.58
+  start_delay_s: 12.1
+- name: checkoutservice
+  a: 0.4049
+  b: 3.466
+  start_delay_s: 5.2

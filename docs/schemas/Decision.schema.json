@@ -1,0 +1,91 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "t": {
+      "title": "T",
+      "type": "number"
+    },
+    "service": {
+      "title": "Service",
+      "type": "string"
+    },
+    "r_current": {
+      "minimum": 0,
+      "title": "R Current",
+      "type": "integer"
+    },
+    "r_proposed": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "R Proposed"
+    },
+    "r_hpa": {
+      "minimum": 0,
+      "title": "R Hpa",
+      "type": "integer"
+    },
+    "r_final": {
+      "minimum": 0,
+      "title": "R Final",
+      "type": "integer"
+    },
+    "rule": {
+      "enum": [
+        "IA",
+        "PLANCHER",
+        "REFROID",
+        "HYSTERESIS",
+        "LIMITE",
+        "DEGRADE",
+        "GEL"
+      ],
+      "title": "Rule",
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "NOMINAL",
+        "DEGRADE",
+        "SECURITE",
+        "HPA"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "latency_ms": {
+      "default": 0.0,
+      "title": "Latency Ms",
+      "type": "number"
+    },
+    "t_forecast": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "T Forecast"
+    }
+  },
+  "required": [
+    "t",
+    "service",
+    "r_current",
+    "r_hpa",
+    "r_final",
+    "rule",
+    "mode"
+  ],
+  "title": "Decision",
+  "type": "object"
+}

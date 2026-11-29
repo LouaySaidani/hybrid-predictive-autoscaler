@@ -1,0 +1,25 @@
+# Campagne sur le cluster kind (≈ 45 min par exécution : à lancer de nuit).
+#   python -m agent k8s-campaign -c configs/campaign_k8s.yaml
+extends: k8s.yaml
+# Campagne historique (2026-11-24), SANS service mesh : les réplicas ajoutés recevaient peu de
+# trafic (docs/diagnostic_equilibrage.md). Même plan avec Linkerd : campaign_k8s_linkerd.yaml.
+k8s:
+  mesh: none
+# Charge adaptée à la capacité d'un poste unique (kind) : avec base = 20, les rafales x8
+# (~160 req/s) saturent le CPU de la machine quel que soit le nombre de réplicas.
+# Profilage du 2026-11-23 (models/capacity_k8s.yaml) : frontend est le goulot,
+# ≈ 58 req/s à ρ = 0,6 avec r_max = 8 (≈ 96 req/s à 100 % CPU).
+# Durées réduites (≈ 9 h au lieu de 15 h) sans perdre l'essentiel :
+#   S1 : 1440 s = un cycle diurne complet (24 h compressées), creux ≈ 5 req/s, pic ≈ 60 req/s ;
+#   S3 : 1440 s = la plus courte durée où, pour les graines 1-3, les rafales x2, x4 ET x8
+#        sont présentes, suivies d'une phase de redescente observable.
+scenarios:
+  S1: {hi: 60, duration_s: 1440}
+  S3: {base: 7, duration_s: 1440}   # rafales x8 ≈ 56 req/s : juste sous la capacité
+experiment:
+  pause_s: 60              # remise à zéro déjà garantie par l'attente des pods prêts
+campaign:
+  id: campagne-k8s
+  order_seed: 2026
+  plans:
+    - {label: ablation, scenarios: [S1, S3], arms: [hpa, ia, hybride], seeds: [1, 2, 3]}

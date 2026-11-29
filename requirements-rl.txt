@@ -1,0 +1,4 @@
+# Optionnel : contrôleur RL (PPO) et prévision LSTM, sur CPU
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.2
+gymnasium>=0.29

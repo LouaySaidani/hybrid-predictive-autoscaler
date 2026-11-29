@@ -1,0 +1,40 @@
+# Campagne complète dans le simulateur (plan d'expériences, section 5.3 du livrable).
+#   python -m agent campaign -c configs/campaign_sim.yaml -j 6
+# Ordre des exécutions aléatoire ; reprise automatique (exécutions terminées ignorées).
+extends: base.yaml
+experiment:
+  id: campagne-sim
+campaign:
+  id: campagne-sim
+  order_seed: 2026
+  plans:
+    # 1) Ablation à trois bras sur les 5 scénarios, 5 graines
+    - label: ablation
+      scenarios: [S1, S2, S3, S4, S5]
+      arms: [hpa, ia, hybride]
+      seeds: [1, 2, 3, 4, 5]
+    # 2) Effet de l'incertitude : frontière coût/SLO (α), avec calibration conforme
+    - label: frontiere
+      scenarios: [S1, S3]
+      arms: [hybride]
+      seeds: [1, 2, 3]
+      sweep: {param: controller.alpha, values: [0.5, 0.8, 0.9, 0.95, 0.99]}
+    # 3) ... et sans calibration conforme
+    - label: frontiere-sans-calib
+      scenarios: [S3]
+      arms: [hybride]
+      seeds: [1, 2, 3]
+      overrides: {forecast: {calibrate: false}}
+      sweep: {param: controller.alpha, values: [0.5, 0.8, 0.9, 0.95, 0.99]}
+    # 4) Stabilité : temps de refroidissement
+    - label: stabilite
+      scenarios: [S1, S2]
+      arms: [hybride]
+      seeds: [1, 2, 3]
+      sweep: {param: guard.cooldown_s, values: [0, 60, 120, 300]}
+    # 5) Effet du modèle de prévision
+    - label: modele-naif
+      scenarios: [S1, S3]
+      arms: [hybride]
+      seeds: [1, 2, 3]
+      overrides: {forecast: {model: naive}}

@@ -1,0 +1,11 @@
+# Démonstration rapide (~2-3 min) : scénario de rafales S3, 3 bras, 2 graines.
+#   python -m agent campaign -c configs/quick.yaml -j 4
+extends: base.yaml
+experiment:
+  id: demo-rapide
+scenarios:
+  S3: {duration_s: 1500}
+campaign:
+  id: demo-rapide
+  plans:
+    - {label: ablation, scenarios: [S3], arms: [hpa, ia, hybride], seeds: [1, 2]}

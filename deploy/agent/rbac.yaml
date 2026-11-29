@@ -1,0 +1,30 @@
+# Droits de l'agent : principe du moindre privilège (ENF-08, section 3.6).
+# Un Role (et non un ClusterRole) dans l'espace « boutique » : lecture des
+# deployments et des pods, lecture/modification de la seule sous-ressource scale.
+# Aucune création ni suppression d'objet ; aucun accès aux secrets.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: autoscaler-agent, namespace: autoscaler}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: autoscaler-agent, namespace: boutique}
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments/scale]
+    verbs: [get, patch]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch]
+  - apiGroups: [metrics.k8s.io]          # repli metrics-server si Prometheus est indisponible
+    resources: [pods]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: autoscaler-agent, namespace: boutique}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: autoscaler-agent}
+subjects: [{kind: ServiceAccount, name: autoscaler-agent, namespace: autoscaler}]

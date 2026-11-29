@@ -1,0 +1,8 @@
+runs/
+.git/
+.venv/
+**/__pycache__/
+.pytest_cache/
+deploy/.cache/
+docs/
+tests/

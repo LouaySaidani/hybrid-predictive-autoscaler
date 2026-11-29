@@ -1,0 +1,24 @@
+# Validation courte après correction de la répartition de charge (≈ 50 min).
+#   python -m agent k8s-campaign -c configs/campaign_k8s_mesh.yaml
+#
+# Diagnostic du 2026-11-25 (campagne-k8s) : Kubernetes répartit les CONNEXIONS, pas les
+# requêtes. Les connexions keep-alive (k6 -> frontend) et gRPC (frontend -> services)
+# restaient collées aux pods existants : les réplicas ajoutés par les trois stratégies
+# ne recevaient presque rien (1 pod bridé à 95 %, les autres à ~0 %).
+# Corrections : k6 ouvre une connexion par itération (loadgen/k6_boutique.js) et le service
+# mesh Linkerd répartit chaque requête gRPC entre tous les réplicas prêts.
+#
+# S3 raccourci (graine 1) : rafales x2 (t ≈ 180 s), x4 (≈ 380 s), x8 (≈ 640 s, ~59 req/s),
+# puis ~3 min de redescente.
+extends: campaign_k8s.yaml
+scenarios:
+  S3: {base: 7, duration_s: 840, first_s: 200, interval_s: 200}
+campaign:
+  id: campagne-k8s-mesh
+  order_seed: 2026
+  plans:
+    - {label: mesh, scenarios: [S3], arms: [hpa, ia, hybride], seeds: [1]}
+# Le proxy Linkerd consomme du CPU (compté par le HPA et par le collecteur) : le modèle de
+# capacité est lu dans models/capacity_k8s_mesh.yaml (base.yaml : capacity_file avec {mesh}).
+k8s:
+  mesh: linkerd

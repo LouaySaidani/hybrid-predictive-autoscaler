@@ -1,0 +1,169 @@
+# =============================================================================
+# Configuration de base de l'agent hybride d'autoscaling (Projet 8)
+# Valeurs par défaut = tableau « Paramètres d'une expérience » du livrable 1.
+# Les autres fichiers de configs/ héritent de celui-ci via « extends: base.yaml ».
+# =============================================================================
+experiment:
+  id: base
+  warmup_s: 120            # régime transitoire exclu des indicateurs
+  pause_s: 180             # (cluster réel) pause entre deux exécutions
+  init_timeout_s: 300      # (cluster réel) pods non prêts en 5 min -> ECHEC_INIT
+
+backend: sim               # sim | k8s
+
+control:
+  dt_s: 15                 # pas de contrôle
+  decision_timeout_ms: 500 # au-delà : proposition = ⊥ (mode dégradé)
+  cpu_window_s: 60         # fenêtre de lecture CPU (plancher réactif)
+  history_steps: 200       # historique de charge conservé (pas de 15 s)
+
+slo:
+  p95_ms: 300
+  p99_ms: 600
+  error_rate: 0.01
+  window_s: 60             # fenêtres d'une minute
+
+forecast:
+  model: gbm               # naive | gbm | lstm
+  horizon: 20              # H = 20 pas = 5 min
+  quantiles: [0.5, 0.9, 0.95, 0.99]
+  lags: 40                 # L
+  season_steps: 96         # 1 « jour » compressé (1 h -> 1 min) = 24 min = 96 pas
+  strategy: direct         # direct : un modèle par (k, q) ; shared : k en variable
+  calibrate: true          # calibration conforme (CQR)
+  online_recalibration: true
+  online_window: 960       # scores conservés pour la recalibration en ligne
+  calib_frac: 0.25
+  train_duration_s: 28800  # 8 h de trace d'entraînement (sim)
+  max_iter: 120
+
+controller:
+  type: mpc                # mpc | rl
+  alpha: 0.9               # quantile de la marge de sécurité (0,95 dans le livrable ; 0,9 retenu après la frontière coût/SLO)
+  w_c: 1.0                 # poids coût
+  w_v: 20.0                # poids violation (déficit de réplicas)
+  w_d: 0.5                 # poids variation
+  dmax: 3                  # variation maximale par pas dans la planification
+  budget_m: null           # budget CPU global (millicœurs) -> MILP couplé ; null = DP par service
+  rl_policy: models/rl_policy.pt
+
+guard:
+  target_util: 0.6         # ρ
+  tolerance: 0.1           # tolérance HPA
+  cooldown_s: 60           # T_cool (120 s dans le livrable ; 60 s retenu après l'étude de stabilité)
+  cooldown_after: down     # down : depuis la dernière baisse (livrable) ; any : depuis toute modification
+  hysteresis: 1            # h
+  window_s: 180            # W, fenêtre de stabilisation à la baisse
+  window_on: candidat      # candidat : max des max(r_prop, r_HPA) sur W ; hpa : max des r_HPA (livrable)
+  dmax_down: 1             # baisse maximale par pas
+  dmax_up: 4               # hausse autorisée (au moins celle du HPA)
+
+hpa:                       # bras « classique » : vrai HPA (k8s) ou émulateur (sim)
+  target_util: 0.6
+  tolerance: 0.1
+  period_s: 15
+  downscale_window_s: 300
+
+capacity_file: models/capacity_{backend}{mesh}.yaml   # écrit par « python -m agent profile » ({mesh} = _mesh avec Linkerd)
+
+# -----------------------------------------------------------------------------
+# Services pilotés (Online Boutique). a, b, start_delay_s = modèle de capacité
+# connu de l'agent (estimé par profilage). Le bloc « sim » décrit la « vérité »
+# physique utilisée uniquement par le simulateur.
+#   a  : millicœurs par req/s entrante   b : millicœurs de base
+#   calls : appels par requête frontend  cpu_per_call_m : millicœurs·s par appel
+# -----------------------------------------------------------------------------
+services:
+  - name: frontend
+    cpu_request_m: 100
+    r_min: 1
+    r_max: 8
+    a: 3.0
+    b: 4.0
+    start_delay_s: 30
+    sim: {calls: 1.0, cpu_per_call_m: 3.0, idle_m: 4.0, start_delay_s: 30, burst_factor: 1.25}
+  - name: productcatalogservice
+    cpu_request_m: 100
+    r_min: 1
+    r_max: 8
+    a: 2.4
+    b: 3.0
+    start_delay_s: 20
+    sim: {calls: 3.0, cpu_per_call_m: 0.8, idle_m: 3.0, start_delay_s: 20, burst_factor: 1.25}
+  - name: currencyservice
+    cpu_request_m: 100
+    r_min: 1
+    r_max: 8
+    a: 2.0
+    b: 3.0
+    start_delay_s: 25
+    sim: {calls: 4.0, cpu_per_call_m: 0.5, idle_m: 3.0, start_delay_s: 25, burst_factor: 1.25}
+  - name: cartservice
+    cpu_request_m: 200
+    r_min: 1
+    r_max: 8
+    a: 2.4
+    b: 5.0
+    start_delay_s: 40
+    sim: {calls: 0.8, cpu_per_call_m: 3.0, idle_m: 5.0, start_delay_s: 40, burst_factor: 1.25}
+  - name: recommendationservice
+    cpu_request_m: 100
+    r_min: 1
+    r_max: 8
+    a: 2.0
+    b: 5.0
+    start_delay_s: 35
+    sim: {calls: 0.5, cpu_per_call_m: 4.0, idle_m: 5.0, start_delay_s: 35, burst_factor: 1.25}
+  - name: checkoutservice
+    cpu_request_m: 100
+    r_min: 1
+    r_max: 8
+    a: 0.5
+    b: 2.0
+    start_delay_s: 20
+    sim: {calls: 0.05, cpu_per_call_m: 10.0, idle_m: 2.0, start_delay_s: 20, burst_factor: 1.25}
+
+# Graphe de dépendances (coefficient = appels aval par requête amont), table DEPENDANCE.
+dependencies:
+  - {amont: frontend, aval: productcatalogservice, coef: 3.0}
+  - {amont: frontend, aval: currencyservice, coef: 4.0}
+  - {amont: frontend, aval: cartservice, coef: 0.8}
+  - {amont: frontend, aval: recommendationservice, coef: 0.5}
+  - {amont: frontend, aval: checkoutservice, coef: 0.05}
+  - {amont: recommendationservice, aval: productcatalogservice, coef: 1.0}
+
+# Simulateur (backend sim)
+sim:
+  net_ms: 8                # latence réseau de base
+  latency_scale: 0.4       # calibrage : p95 à faible charge ≈ SLO / 3 (section 2.3)
+  timeout_ms: 5000         # au-delà : requête en erreur
+  max_samples_per_s: 200   # requêtes échantillonnées par seconde pour les latences
+  cpu_noise: 0.03
+
+# Pannes injectées (tests d'injection de pannes) : liste de
+#   {type: prometheus_down|metrics_server_down|forecaster_error|forecaster_slow|controller_error, start_s, end_s}
+faults: []
+
+# Cluster réel (backend k8s)
+k8s:
+  namespace: boutique
+  prometheus_url: http://localhost:9090
+  frontend_url: http://localhost:18080
+  loadgen_metrics_port: 9646
+  loadgen_max_vus: 600            # VUs k6 max (≈ débit max × latence max)
+  agent_metrics_port: 8000
+  kind_cluster: projet8
+  grafana: true            # false sur un poste avec peu de RAM libre (--set k8s.grafana=false)
+  # Service mesh : Kubernetes (kube-proxy) répartit les CONNEXIONS, pas les requêtes. Avec les
+  # connexions gRPC persistantes d'Online Boutique, les réplicas ajoutés ne recevraient presque
+  # rien (docs/diagnostic_equilibrage.md). Linkerd répartit chaque requête. none : sans mesh.
+  mesh: linkerd
+  linkerd_version: edge-26.11.2
+  gateway_api_version: v1.6.1
+  linkerd_proxy_cpu_request: 10m   # requête CPU du proxy (sans elle, le HPA ne peut pas calculer l'utilisation)
+
+# Module optionnel M9 (LLM local, lecture seule)
+llm:
+  url: http://localhost:11434
+  model: llama3.2:3b
+  timeout_s: 120

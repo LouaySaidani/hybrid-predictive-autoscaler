@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.coverage
+.env
+runs/
+deploy/.cache/
+models/*.pkl
+models/*.pt
+loadgen/traces/*.csv
+.claude/
+*.log
+.hypothesis/
+models/*.joblib

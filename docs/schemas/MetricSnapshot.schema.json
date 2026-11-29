@@ -1,0 +1,138 @@
+{
+  "$defs": {
+    "ServiceMetrics": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "cpu_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cpu M"
+        },
+        "cpu_request_m": {
+          "exclusiveMinimum": 0,
+          "title": "Cpu Request M",
+          "type": "number"
+        },
+        "replicas_ready": {
+          "minimum": 0,
+          "title": "Replicas Ready",
+          "type": "integer"
+        },
+        "replicas_desired": {
+          "minimum": 0,
+          "title": "Replicas Desired",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "cpu_request_m",
+        "replicas_ready",
+        "replicas_desired"
+      ],
+      "title": "ServiceMetrics",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "t": {
+      "title": "T",
+      "type": "number"
+    },
+    "step_s": {
+      "default": 15,
+      "title": "Step S",
+      "type": "integer"
+    },
+    "load_rps": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Load Rps"
+    },
+    "load_history": {
+      "items": {
+        "type": "number"
+      },
+      "title": "Load History",
+      "type": "array"
+    },
+    "p95_ms": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "P95 Ms"
+    },
+    "p99_ms": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "P99 Ms"
+    },
+    "error_rate": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error Rate"
+    },
+    "services": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ServiceMetrics"
+      },
+      "title": "Services",
+      "type": "object"
+    },
+    "stale": {
+      "default": false,
+      "title": "Stale",
+      "type": "boolean"
+    },
+    "source": {
+      "default": "prometheus",
+      "title": "Source",
+      "type": "string"
+    }
+  },
+  "required": [
+    "t",
+    "services"
+  ],
+  "title": "MetricSnapshot",
+  "type": "object"
+}

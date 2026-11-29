@@ -1,0 +1,3 @@
+# Générateur de charge (cluster réel uniquement)
+# k6 lui-même est un binaire à installer à part (voir README, section Installation)
+prometheus-client>=0.20

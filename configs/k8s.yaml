@@ -1,0 +1,15 @@
+# Cluster réel (kind + Online Boutique). Le modèle de capacité est lu dans
+# models/capacity_k8s.yaml, produit par « python -m agent profile -c configs/k8s.yaml ».
+extends: base.yaml
+backend: k8s
+experiment:
+  id: k8s
+control:
+  # Délai de la prévision + du contrôle sur le cluster = borne d'ENF-01 (p99 <= 1 s).
+  # 500 ms laissait trop peu de marge sur un poste unique : la campagne k8s-mesh (2026-11-25)
+  # a passé 47 cycles sur 64 en mode DÉGRADÉ dans le bras « ia », à cause de la contention
+  # du poste et non de l'agent. Le simulateur n'applique pas ce délai (temps virtuel).
+  decision_timeout_ms: 1000
+slo:                        # à recalibrer en semaine 2 : ~3 × la latence mesurée à faible charge
+  p95_ms: 300
+  p99_ms: 600

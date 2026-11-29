@@ -1,0 +1,63 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "t": {
+      "title": "T",
+      "type": "number"
+    },
+    "controller": {
+      "enum": [
+        "mpc",
+        "rl"
+      ],
+      "title": "Controller",
+      "type": "string"
+    },
+    "alpha": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Alpha"
+    },
+    "replicas": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Replicas",
+      "type": "object"
+    },
+    "plan": {
+      "additionalProperties": {
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "title": "Plan",
+      "type": "object"
+    },
+    "cost": {
+      "default": 0.0,
+      "title": "Cost",
+      "type": "number"
+    },
+    "latency_ms": {
+      "default": 0.0,
+      "title": "Latency Ms",
+      "type": "number"
+    }
+  },
+  "required": [
+    "t",
+    "controller",
+    "replicas"
+  ],
+  "title": "Proposal",
+  "type": "object"
+}

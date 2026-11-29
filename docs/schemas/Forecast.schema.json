@@ -1,0 +1,78 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "target": {
+      "default": "frontend_rps",
+      "title": "Target",
+      "type": "string"
+    },
+    "t_origin": {
+      "title": "T Origin",
+      "type": "number"
+    },
+    "step_s": {
+      "exclusiveMinimum": 0,
+      "title": "Step S",
+      "type": "integer"
+    },
+    "horizon_steps": {
+      "exclusiveMinimum": 0,
+      "title": "Horizon Steps",
+      "type": "integer"
+    },
+    "quantiles": {
+      "items": {
+        "type": "number"
+      },
+      "title": "Quantiles",
+      "type": "array"
+    },
+    "values": {
+      "items": {
+        "items": {
+          "type": "number"
+        },
+        "type": "array"
+      },
+      "title": "Values",
+      "type": "array"
+    },
+    "calibrated": {
+      "title": "Calibrated",
+      "type": "boolean"
+    },
+    "coverage_last_24h": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Coverage Last 24H",
+      "type": "object"
+    },
+    "model_id": {
+      "title": "Model Id",
+      "type": "string"
+    },
+    "latency_ms": {
+      "default": 0.0,
+      "title": "Latency Ms",
+      "type": "number"
+    }
+  },
+  "required": [
+    "t_origin",
+    "step_s",
+    "horizon_steps",
+    "quantiles",
+    "values",
+    "calibrated",
+    "model_id"
+  ],
+  "title": "Forecast",
+  "type": "object"
+}

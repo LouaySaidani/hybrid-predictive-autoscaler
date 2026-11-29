@@ -1,0 +1,15 @@
+[project]
+name = "projet8-autoscaler"
+version = "1.0.0"
+description = "Agent hybride d'autoscaling de microservices : prévision, contrôle prédictif et plancher réactif"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
+
+[tool.coverage.run]
+source = ["agent", "sim", "eval", "loadgen"]
+omit = ["agent/infra.py", "agent/cli.py", "loadgen/k6_runner.py", "loadgen/fetch_traces.py",
+        "agent/forecast/lstm.py", "sim/ppo.py"]

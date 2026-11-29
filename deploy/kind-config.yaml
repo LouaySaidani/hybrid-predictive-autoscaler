@@ -1,0 +1,14 @@
+# Cluster kind à un nœud (ENF-03 : tient sur un poste de 16 Go / 8 cœurs).
+# Ports exposés sur localhost uniquement (section 3.6 « Sécurité et infrastructure ») :
+#   18080 -> frontend Online Boutique (NodePort 30080) ; 8080 est souvent déjà pris (Tomcat, Jenkins...)
+#   9090 -> Prometheus (NodePort 30090)
+#   3000 -> Grafana (NodePort 30030)
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: projet8
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - {containerPort: 30080, hostPort: 18080, listenAddress: "127.0.0.1", protocol: TCP}
+      - {containerPort: 30090, hostPort: 9090, listenAddress: "127.0.0.1", protocol: TCP}
+      - {containerPort: 30030, hostPort: 3000, listenAddress: "127.0.0.1", protocol: TCP}
